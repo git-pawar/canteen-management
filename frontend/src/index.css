@@ -1,0 +1,99 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    /* Prevent text-size adjustment on mobile/kiosk orientation change */
+    -webkit-text-size-adjust: 100%;
+    font-size: 16px;
+  }
+
+  body {
+    @apply bg-gray-50 text-gray-900 antialiased;
+    /* Disable pull-to-refresh on kiosk */
+    overscroll-behavior: none;
+    /* Disable text selection on kiosk UI elements */
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* Allow text selection only in form inputs */
+  input, textarea {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  /* Touch targets: all interactive elements min 48×48px */
+  button, a, [role="button"] {
+    @apply min-h-[48px] min-w-[48px];
+  }
+
+  /* Focus visible for keyboard/accessibility */
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-500;
+  }
+
+  /* Dark mode base */
+  .dark body {
+    @apply bg-gray-900 text-gray-50;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply flex items-center justify-center
+      min-h-[56px] px-6 rounded-xl
+      bg-brand-500 hover:bg-brand-600 active:bg-brand-700
+      text-white font-semibold text-xl
+      transition-colors duration-150
+      disabled:opacity-50 disabled:cursor-not-allowed
+      focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2;
+  }
+
+  .btn-secondary {
+    @apply flex items-center justify-center
+      min-h-[56px] px-6 rounded-xl
+      bg-gray-200 hover:bg-gray-300 active:bg-gray-400
+      text-gray-800 font-semibold text-xl
+      transition-colors duration-150
+      disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-danger {
+    @apply flex items-center justify-center
+      min-h-[56px] px-6 rounded-xl
+      bg-red-500 hover:bg-red-600
+      text-white font-semibold text-xl
+      transition-colors duration-150;
+  }
+
+  .card {
+    @apply bg-white rounded-2xl shadow-sm border border-gray-100 p-4;
+  }
+
+  .dark .card {
+    @apply bg-gray-800 border-gray-700;
+  }
+
+  .skeleton {
+    @apply animate-pulse bg-gray-200 rounded-xl;
+  }
+
+  .dark .skeleton {
+    @apply bg-gray-700;
+  }
+
+  /* Dietary badge colours */
+  .badge-veg     { @apply bg-green-100 text-green-800 border border-green-300; }
+  .badge-non-veg { @apply bg-red-100 text-red-800 border border-red-300; }
+  .badge-vegan   { @apply bg-emerald-100 text-emerald-800 border border-emerald-300; }
+  .badge-egg     { @apply bg-yellow-100 text-yellow-800 border border-yellow-300; }
+}
+
+/* Kiosk portrait lock helper */
+.kiosk-root {
+  min-height: 100dvh;
+  max-width: 1080px;
+  margin: 0 auto;
+}

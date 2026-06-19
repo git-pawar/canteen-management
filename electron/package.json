@@ -1,0 +1,43 @@
+{
+  "name": "cms-electron",
+  "version": "1.0.0",
+  "description": "CMS Kiosk — Electron wrapper",
+  "main": "src/main.js",
+  "scripts": {
+    "dev":   "electron .",
+    "build": "electron-builder --win --x64",
+    "pack":  "electron-builder --dir"
+  },
+  "dependencies": {
+    "electron-updater": "6.3.4",
+    "node-thermal-printer": "4.3.3",
+    "usb": "2.13.0"
+  },
+  "devDependencies": {
+    "electron":         "30.1.2",
+    "electron-builder": "24.13.3"
+  },
+  "build": {
+    "appId":       "com.canteen.kiosk",
+    "productName": "Canteen Kiosk",
+    "copyright":   "Copyright 2024",
+    "win": {
+      "target":       [{ "target": "nsis", "arch": ["x64"] }],
+      "icon":         "assets/icon.ico",
+      "requestedExecutionLevel": "requireAdministrator"
+    },
+    "nsis": {
+      "oneClick":         false,
+      "allowElevation":   true,
+      "createDesktopShortcut": true,
+      "runAfterFinish":   true
+    },
+    "extraResources": [
+      { "from": "../frontend/dist", "to": "app/frontend" }
+    ],
+    "publish": {
+      "provider": "generic",
+      "url":      "https://your-update-server.com/releases/"
+    }
+  }
+}
