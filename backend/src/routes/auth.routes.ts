@@ -5,8 +5,22 @@ import { login, refreshAccessToken, logout, verifyMfaToken } from '../services/a
 import { authenticate } from '../middleware/authenticate';
 
 const router = Router();
+const isProd = process.env.NODE_ENV === 'production';
 
-const loginLimiter = rateLimit({ windowMs: 15 * 60_000, max: 10 });
+// In production: 10 attempts per 15 min.
+// In development: 200 attempts per minute (effectively unlimited for dev work).
+const loginLimiter = rateLimit({
+  windowMs:          isProd ? 15 * 60_000 : 60_000,
+  max:               isProd ? 10          : 200,
+  standardHeaders:   true,
+  legacyHeaders:     false,
+  skip:              () => !isProd,   // skip entirely in dev
+  message:           {
+    success: false,
+    code:    'RATE_LIMITED',
+    message: 'Too many login attempts. Please wait a few minutes and try again.',
+  },
+});
 
 const LoginSchema = z.object({
   email:    z.string().email(),
@@ -28,7 +42,7 @@ router.post('/login', loginLimiter, async (req: Request, res: Response, next: Ne
     const result = await login(email, password, ip, deviceInfo);
 
     // If admin and MFA enabled, require token
-    if ((result.user as any).role === 'admin') {
+    if ((result.user as any).role === 'admin' && (result.user as any).mfaEnabled) {
       if (!mfaToken) {
         return res.status(202).json({
           success: true,

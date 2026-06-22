@@ -54,14 +54,14 @@ async function main() {
 
   // ── Menu items ───────────────────────────────────────────────
   const items = [
-    { categoryName: 'Breakfast', name: 'Veg Poha',        basePrice: 40,  currentPrice: 40,  dietaryType: 'veg',     preparationTimeMins: 10, isFeatured: false },
-    { categoryName: 'Breakfast', name: 'Idli Sambar',     basePrice: 50,  currentPrice: 50,  dietaryType: 'veg',     preparationTimeMins: 12, isFeatured: true  },
-    { categoryName: 'Lunch',     name: 'Dal Rice',        basePrice: 80,  currentPrice: 80,  dietaryType: 'veg',     preparationTimeMins: 20, isFeatured: true  },
-    { categoryName: 'Lunch',     name: 'Chicken Biryani', basePrice: 120, currentPrice: 120, dietaryType: 'non_veg', preparationTimeMins: 25, isFeatured: true  },
-    { categoryName: 'Snacks',    name: 'Samosa (2 pcs)',  basePrice: 30,  currentPrice: 30,  dietaryType: 'veg',     preparationTimeMins: 5,  isFeatured: false },
-    { categoryName: 'Beverages', name: 'Masala Chai',     basePrice: 15,  currentPrice: 15,  dietaryType: 'veg',     preparationTimeMins: 5,  isFeatured: false },
-    { categoryName: 'Beverages', name: 'Cold Coffee',     basePrice: 60,  currentPrice: 60,  dietaryType: 'veg',     preparationTimeMins: 7,  isFeatured: true  },
-    { categoryName: 'Desserts',  name: 'Gulab Jamun',     basePrice: 35,  currentPrice: 35,  dietaryType: 'veg',     preparationTimeMins: 5,  isFeatured: false },
+    { categoryName: 'Breakfast', name: 'Veg Poha',        unit: '1 Plate',   basePrice: 40,  currentPrice: 40,  dietaryType: 'veg',     preparationTimeMins: 10, isFeatured: false },
+    { categoryName: 'Breakfast', name: 'Idli Sambar',     unit: '1 Plate',   basePrice: 50,  currentPrice: 50,  dietaryType: 'veg',     preparationTimeMins: 12, isFeatured: true  },
+    { categoryName: 'Lunch',     name: 'Dal Rice',        unit: '1 Portion', basePrice: 80,  currentPrice: 80,  dietaryType: 'veg',     preparationTimeMins: 20, isFeatured: true  },
+    { categoryName: 'Lunch',     name: 'Chicken Biryani', unit: '1 Portion', basePrice: 120, currentPrice: 120, dietaryType: 'non_veg', preparationTimeMins: 25, isFeatured: true  },
+    { categoryName: 'Snacks',    name: 'Samosa (2 pcs)',  unit: '1 Pkt',     basePrice: 30,  currentPrice: 30,  dietaryType: 'veg',     preparationTimeMins: 5,  isFeatured: false },
+    { categoryName: 'Beverages', name: 'Masala Chai',     unit: '1 Cup',     basePrice: 15,  currentPrice: 15,  dietaryType: 'veg',     preparationTimeMins: 5,  isFeatured: false },
+    { categoryName: 'Beverages', name: 'Cold Coffee',     unit: '250 Ml',    basePrice: 60,  currentPrice: 60,  dietaryType: 'veg',     preparationTimeMins: 7,  isFeatured: true  },
+    { categoryName: 'Desserts',  name: 'Gulab Jamun',     unit: '1 Piece',   basePrice: 35,  currentPrice: 35,  dietaryType: 'veg',     preparationTimeMins: 5,  isFeatured: false },
   ] as const;
 
   for (const item of items) {
@@ -72,6 +72,7 @@ async function main() {
         data: {
           categoryId,
           name:                item.name,
+          unit:                item.unit,
           basePrice:           item.basePrice,
           currentPrice:        item.currentPrice,
           dietaryType:         item.dietaryType as any,

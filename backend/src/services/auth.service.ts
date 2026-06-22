@@ -78,7 +78,7 @@ export async function login(
   return {
     accessToken,
     refreshToken,
-    user: { id: user.id, fullName: user.fullName, email: user.email, role: user.role, photoUrl: user.photoUrl },
+    user: { id: user.id, fullName: user.fullName, email: user.email, role: user.role, photoUrl: user.photoUrl, mfaEnabled: user.mfaEnabled },
   };
 }
 
@@ -103,13 +103,15 @@ export async function refreshAccessToken(
 }
 
 export async function logout(sessionId: string, userId: string, ip: string): Promise<void> {
-  // Blacklist current access token session
-  await redis.setex(`bl:${sessionId}`, ACCESS_TTL + 60, '1');
+  // Blacklist current access token session (best-effort — Redis may be unavailable)
+  try {
+    await redis.setex(`bl:${sessionId}`, ACCESS_TTL + 60, '1');
+  } catch { /* Redis unavailable — token will expire naturally */ }
 
-  // Revoke refresh token
+  // Revoke refresh token in DB
   await prisma.refreshToken.updateMany({
     where: { id: sessionId, userId },
-    data: { revokedAt: new Date() },
+    data:  { revokedAt: new Date() },
   });
 
   await auditLog({ actorId: userId, action: 'logout', entityType: 'users', entityId: userId, ipAddress: ip });

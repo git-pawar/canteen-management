@@ -62,7 +62,7 @@ export default function CartDrawer({ open, onClose, onCheckout }: Props) {
                     <div key={item.itemId} className="flex items-center gap-4">
                       <div className="flex-1">
                         <p className="font-semibold text-lg text-gray-900 dark:text-white">{item.itemName}</p>
-                        <p className="text-gray-500 text-base">₹{item.unitPrice.toFixed(2)} each</p>
+                        <p className="text-gray-400 text-sm">{item.unit} · ₹{Number(item.unitPrice).toFixed(2)} each</p>
                       </div>
                       {/* Qty controls */}
                       <div className="flex items-center gap-2">

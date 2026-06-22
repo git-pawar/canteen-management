@@ -5,6 +5,7 @@ import { prisma } from '../lib/prisma';
 import { cacheGet, cacheSet, cacheDelPattern } from '../lib/redis';
 import { auditLog } from '../services/audit.service';
 import { p } from '../utils/params';
+import { serialiseItem, serialiseCategory } from '../utils/serialise';
 
 const router = Router();
 
@@ -13,6 +14,7 @@ const MenuItemSchema = z.object({
   name:                z.string().min(2).max(256),
   description:         z.string().max(512).optional(),
   imageUrl:            z.string().url().optional(),
+  unit:                z.string().min(1).max(32).default('1 Portion'),
   basePrice:           z.number().min(0),
   currentPrice:        z.number().min(0),
   dietaryType:         z.enum(['veg', 'non_veg', 'vegan', 'contains_egg']).default('veg'),
@@ -42,7 +44,9 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
       },
     });
 
-    const payload = { categories };
+    // Coerce Prisma Decimal → number so the frontend gets proper numeric types
+    const normalisedCategories = categories.map(serialiseCategory);
+    const payload = { categories: normalisedCategories };
     await cacheSet(cacheKey, payload, 60);
     res.json({ success: true, ...payload });
   } catch (err) {
@@ -58,7 +62,7 @@ router.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
       include: { category: true },
     });
     if (!item) return res.status(404).json({ success: false, message: 'Item not found' });
-    res.json({ success: true, item });
+    res.json({ success: true, item: serialiseItem(item) });
   } catch (err) {
     next(err);
   }
@@ -73,7 +77,7 @@ router.post('/', authenticate, requireRole('admin'), async (req: Request, res: R
     });
     await cacheDelPattern('menu:*');
     await auditLog({ actorId: req.user!.sub, actorRole: req.user!.role, action: 'create', entityType: 'menu_items', entityId: item.id, newValue: data });
-    res.status(201).json({ success: true, item });
+    res.status(201).json({ success: true, item: serialiseItem(item) });
   } catch (err) {
     next(err);
   }
@@ -102,7 +106,7 @@ router.patch('/:id', authenticate, requireRole('admin'), async (req: Request, re
     const item = await prisma.menuItem.update({ where: { id: p(req.params.id) }, data });
     await cacheDelPattern('menu:*');
     await auditLog({ actorId: req.user!.sub, actorRole: req.user!.role, action: 'update', entityType: 'menu_items', entityId: item.id, oldValue: existing as any, newValue: data });
-    res.json({ success: true, item });
+    res.json({ success: true, item: serialiseItem(item) });
   } catch (err) {
     next(err);
   }

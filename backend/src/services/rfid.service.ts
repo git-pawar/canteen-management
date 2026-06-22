@@ -1,7 +1,6 @@
 import crypto from 'crypto';
 import { prisma } from '../lib/prisma';
-import { redis } from '../lib/redis';
-import { AppError, NotFoundError } from '../utils/errors';
+import { cacheGet, cacheSet, cacheDel } from '../lib/redis';
 import { auditLog } from './audit.service';
 
 const RATE_LIMIT_WINDOW = 60;  // seconds
@@ -26,10 +25,12 @@ export async function processCardScan(
   ipAddress?: string,
 ): Promise<RfidScanResult> {
   const cardUidHash = hashCardUid(rawUid);
-
-  // Rate-limit check via Redis (5 failures per card per minute)
   const rateLimitKey = `rfid:rl:${cardUidHash}`;
-  const failCount = parseInt((await redis.get(rateLimitKey)) ?? '0', 10);
+
+  // Rate-limit check (5 failures per card per minute via Redis)
+  // cacheGet already swallows Redis errors — returns null when unavailable
+  const failCountStr = await cacheGet<string>(rateLimitKey);
+  const failCount = parseInt(failCountStr ?? '0', 10);
 
   if (failCount >= MAX_FAILED_SCANS) {
     await logScan(cardUidHash, terminalId, 'rate_limited', undefined, ipAddress);
@@ -39,9 +40,7 @@ export async function processCardScan(
   const card = await prisma.rfidCard.findUnique({
     where: { cardUidHash },
     include: {
-      employee: {
-        include: { wallet: true },
-      },
+      employee: { include: { wallet: true } },
     },
   });
 
@@ -74,28 +73,37 @@ export async function processCardScan(
     return { result: 'invalid', reason: 'Employee account inactive' };
   }
 
-  // Reset card-level lockout on success
-  await redis.del(rateLimitKey);
+  // Success — reset rate-limit counter and update card last-used timestamp
+  await cacheDel(rateLimitKey); // swallows Redis errors internally
   await prisma.rfidCard.update({
     where: { id: card.id },
     data: { lastUsedAt: new Date(), failedScanCount: 0, lockedUntil: null },
   });
 
   await logScan(cardUidHash, terminalId, 'success', emp.id, ipAddress);
-  await auditLog({ actorId: emp.id, actorRole: emp.role, action: 'rfid_scan', entityType: 'rfid_cards', entityId: card.id, terminalId });
+  await auditLog({
+    actorId: emp.id,
+    actorRole: emp.role,
+    action: 'rfid_scan',
+    entityType: 'rfid_cards',
+    entityId: card.id,
+    terminalId,
+  });
 
   return {
-    result: 'success',
-    employeeId: emp.id,
-    employeeName: emp.fullName,
-    photoUrl: emp.photoUrl,
+    result:        'success',
+    employeeId:    emp.id,
+    employeeName:  emp.fullName,
+    photoUrl:      emp.photoUrl,
     walletBalance: Number(emp.wallet?.balance ?? 0),
   };
 }
 
 async function incrementFailRate(key: string): Promise<void> {
-  const count = await redis.incr(key);
-  if (count === 1) await redis.expire(key, RATE_LIMIT_WINDOW);
+  // Read current count, increment, write back with TTL
+  // All via the safe cacheGet/cacheSet helpers that swallow Redis errors
+  const current = parseInt((await cacheGet<string>(key)) ?? '0', 10);
+  await cacheSet(key, String(current + 1), RATE_LIMIT_WINDOW);
 }
 
 async function logScan(
@@ -105,7 +113,12 @@ async function logScan(
   employeeId?: string,
   ipAddress?: string,
 ): Promise<void> {
-  await prisma.rfidScanLog.create({
-    data: { cardUidHash, terminalId, scanResult, employeeId, ipAddress },
-  });
+  try {
+    await prisma.rfidScanLog.create({
+      data: { cardUidHash, terminalId, scanResult, employeeId, ipAddress },
+    });
+  } catch (err) {
+    // Logging should never break the scan response
+    console.error('rfid_scan_log write failed', err);
+  }
 }

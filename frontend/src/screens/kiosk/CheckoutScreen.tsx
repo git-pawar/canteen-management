@@ -4,6 +4,7 @@ import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { clearCart, selectCartSubtotal } from '../../store/slices/cartSlice';
 import { touchSession } from '../../store/slices/sessionSlice';
 import { api } from '../../lib/api';
+import { usePrint } from '../../hooks/usePrint';
 import toast from 'react-hot-toast';
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 
@@ -21,6 +22,7 @@ export default function CheckoutScreen() {
     session.isActive ? 'rfid_wallet' : 'upi',
   );
   const [loading, setLoading] = useState(false);
+  const { printReceipt } = usePrint();
 
   const subtotal      = selectCartSubtotal(items);
   const gstAmount     = parseFloat((subtotal * GST_RATE).toFixed(2));
@@ -53,11 +55,16 @@ export default function CheckoutScreen() {
       if (paymentMethod !== 'rfid_wallet') {
         // Initiate gateway payment
         const gwRes = await api.post('/payments/gateway-order', { orderId: data.order.id });
-        // In Electron, open Razorpay checkout window
         if ((window as any).electronAPI?.openPayment) {
           await (window as any).electronAPI.openPayment(gwRes.data.gatewayOrderId, grandTotal);
         }
       }
+
+      // Print KOT immediately to kitchen printer (non-blocking)
+      // Give backend ~800ms to generate the receipt record
+      setTimeout(() => {
+        printReceipt(data.order.id, 'kitchen_ticket', true).catch(() => {});
+      }, 800);
 
       dispatch(clearCart());
       navigate('/success', { state: { order: data.order } });
@@ -92,12 +99,14 @@ export default function CheckoutScreen() {
         {/* Order items */}
         <section className="card space-y-3" aria-label="Order items">
           {items.map((item) => (
-            <div key={item.itemId} className="flex justify-between items-center py-2 border-b border-gray-100 last:border-0">
+            <div key={item.itemId} className="flex justify-between items-center py-2 border-b border-gray-100 dark:border-gray-700 last:border-0">
               <div>
-                <p className="font-semibold text-lg">{item.itemName}</p>
-                <p className="text-gray-500 text-base">× {item.quantity}</p>
+                <p className="font-semibold text-lg text-gray-900 dark:text-white">{item.itemName}</p>
+                <p className="text-gray-400 text-sm">{item.unit} &nbsp;×&nbsp; {item.quantity}</p>
               </div>
-              <p className="font-bold text-xl">₹{(item.unitPrice * item.quantity).toFixed(2)}</p>
+              <p className="font-bold text-xl text-gray-900 dark:text-white">
+                ₹{(Number(item.unitPrice) * item.quantity).toFixed(2)}
+              </p>
             </div>
           ))}
         </section>

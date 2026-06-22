@@ -4,6 +4,7 @@ import cors from 'cors';
 import compression from 'compression';
 import morgan from 'morgan';
 import { rateLimit } from 'express-rate-limit';
+import { Decimal } from '@prisma/client/runtime/library';
 
 import { logger } from './utils/logger';
 import { errorHandler } from './middleware/errorHandler';
@@ -21,10 +22,21 @@ import paymentRoutes    from './routes/payment.routes';
 import stationRoutes    from './routes/station.routes';
 import reportRoutes     from './routes/report.routes';
 import configRoutes     from './routes/config.routes';
+import receiptRoutes    from './routes/receipt.routes';
 import webhookRoutes    from './routes/webhook.routes';
 
 const app = express();
 const API = process.env.API_PREFIX ?? '/api/v1';
+
+// ─── Global Prisma Decimal serialiser ───────────────────────
+// Prisma Decimal objects appear as strings in JSON by default.
+// Override res.json to coerce them to numbers everywhere.
+app.set('json replacer', (_key: string, value: unknown) => {
+  if (value instanceof Decimal) return Number(value);
+  // Handle BigInt (order_number sequence)
+  if (typeof value === 'bigint') return Number(value);
+  return value;
+});
 
 // ─── Security ───────────────────────────────────────────────
 app.use(helmet());
@@ -47,11 +59,13 @@ app.use(morgan('combined', {
 }));
 
 // ─── Global rate limiter ────────────────────────────────────
+const isProd = process.env.NODE_ENV === 'production';
 app.use(rateLimit({
-  windowMs: 60 * 1000,
-  max: 200,
+  windowMs:        60 * 1000,
+  max:             isProd ? 300 : 10_000,
   standardHeaders: true,
-  legacyHeaders: false,
+  legacyHeaders:   false,
+  skip:            () => !isProd,
 }));
 
 // ─── Health check ───────────────────────────────────────────
@@ -68,6 +82,7 @@ app.use(`${API}/menu`,       menuRoutes);
 app.use(`${API}/categories`, categoryRoutes);
 app.use(`${API}/orders`,     orderRoutes);
 app.use(`${API}/payments`,   paymentRoutes);
+app.use(`${API}/receipts`,   receiptRoutes);
 app.use(`${API}/stations`,   stationRoutes);
 app.use(`${API}/reports`,    reportRoutes);
 app.use(`${API}/config`,     configRoutes);

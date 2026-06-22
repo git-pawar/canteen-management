@@ -9,8 +9,14 @@ import { p } from '../utils/params';
 
 const router = Router();
 
-// Stricter rate limit for scan endpoint
-const scanLimiter = rateLimit({ windowMs: 60_000, max: 60 });
+const isProd = process.env.NODE_ENV === 'production';
+
+// Stricter rate limit for scan endpoint — skip entirely in dev
+const scanLimiter = rateLimit({
+  windowMs: 60_000,
+  max:      isProd ? 60 : 10_000,
+  skip:     () => !isProd,
+});
 
 const ScanSchema = z.object({
   rawUid:    z.string().min(4).max(64),

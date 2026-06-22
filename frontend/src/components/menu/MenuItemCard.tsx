@@ -24,17 +24,18 @@ interface Props {
 
 export default function MenuItemCard({ item, onAdd }: Props) {
   const isAvailable = item.status === 'available';
+  const unit = item.unit ?? '1 Portion';
 
   return (
     <article
       className={clsx(
-        'card flex flex-col gap-3 relative overflow-hidden',
+        'card flex flex-col gap-2 relative overflow-hidden',
         !isAvailable && 'opacity-50 pointer-events-none',
       )}
-      aria-label={`${item.name}, ₹${item.currentPrice}${!isAvailable ? ', out of stock' : ''}`}
+      aria-label={`${item.name}, ${unit}, ₹${Number(item.currentPrice).toFixed(2)} per ${unit}${!isAvailable ? ', out of stock' : ''}`}
     >
       {/* Image */}
-      <div className="aspect-square rounded-xl overflow-hidden bg-gray-100 dark:bg-gray-700">
+      <div className="aspect-square rounded-xl overflow-hidden bg-gray-100 dark:bg-gray-700 relative">
         {item.imageUrl ? (
           <img
             src={item.imageUrl}
@@ -47,11 +48,16 @@ export default function MenuItemCard({ item, onAdd }: Props) {
             🍽️
           </div>
         )}
+
+        {/* Unit badge — top-right corner on image */}
+        <span className="absolute top-2 right-2 bg-black/60 text-white text-xs font-semibold px-2 py-0.5 rounded-full backdrop-blur-sm">
+          {unit}
+        </span>
       </div>
 
       {/* Out of stock overlay */}
       {item.status === 'out_of_stock' && (
-        <div className="absolute inset-0 flex items-center justify-center bg-gray-900/40 rounded-2xl">
+        <div className="absolute inset-0 flex items-center justify-center bg-gray-900/50 rounded-2xl">
           <span className="bg-gray-800 text-white px-3 py-1 rounded-lg text-base font-semibold">
             Out of Stock
           </span>
@@ -70,21 +76,25 @@ export default function MenuItemCard({ item, onAdd }: Props) {
         </h3>
 
         {item.allergens?.length > 0 && (
-          <p className="text-xs text-orange-600 dark:text-orange-400">
+          <p className="text-xs text-orange-600 dark:text-orange-400 truncate">
             Contains: {item.allergens.join(', ')}
           </p>
         )}
 
-        {/* Price + Add button */}
-        <div className="flex items-center justify-between mt-auto pt-2">
-          <span className="text-xl font-bold text-gray-900 dark:text-white">
-            ₹{Number(item.currentPrice).toFixed(2)}
-          </span>
+        {/* Price row — shows "₹50 / 1 Portion" */}
+        <div className="flex items-end justify-between mt-auto pt-1">
+          <div>
+            <span className="text-xl font-bold text-gray-900 dark:text-white">
+              ₹{Number(item.currentPrice).toFixed(2)}
+            </span>
+            <span className="text-xs text-gray-400 ml-1">/ {unit}</span>
+          </div>
+
           <button
-            onClick={onAdd}
+            onClick={(e) => { e.stopPropagation(); onAdd(); }}
             disabled={!isAvailable}
-            className="w-12 h-12 bg-brand-500 hover:bg-brand-600 active:bg-brand-700 rounded-xl flex items-center justify-center text-white shadow-sm transition-colors"
-            aria-label={`Add ${item.name} to cart`}
+            className="w-12 h-12 bg-brand-500 hover:bg-brand-600 active:bg-brand-700 rounded-xl flex items-center justify-center text-white shadow-sm transition-colors flex-shrink-0"
+            aria-label={`Add ${item.name} (${unit}) to cart`}
           >
             <PlusIcon className="w-6 h-6" aria-hidden="true" />
           </button>

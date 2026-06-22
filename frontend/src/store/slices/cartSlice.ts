@@ -1,12 +1,13 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 
 export interface CartItem {
-  itemId:              string;
-  itemName:            string;
-  unitPrice:           number;
-  quantity:            number;
-  imageUrl?:           string | null;
-  dietaryType:         string;
+  itemId:               string;
+  itemName:             string;
+  unit:                 string;   // "1 Portion", "500 Gm", etc.
+  unitPrice:            number;   // price per unit
+  quantity:             number;
+  imageUrl?:            string | null;
+  dietaryType:          string;
   specialInstructions?: string;
 }
 
@@ -66,9 +67,9 @@ const cartSlice = createSlice({
   },
 });
 
-// Selectors
+// Selectors — Number() guards against any string Decimal that slips through
 export const selectCartSubtotal = (items: CartItem[]) =>
-  items.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0);
+  items.reduce((sum, i) => sum + Number(i.unitPrice) * i.quantity, 0);
 
 export const selectCartCount = (items: CartItem[]) =>
   items.reduce((sum, i) => sum + i.quantity, 0);

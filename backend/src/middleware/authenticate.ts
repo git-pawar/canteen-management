@@ -78,8 +78,11 @@ export function requirePermission(permissionKey: string) {
 // Check token not revoked (Redis blacklist check)
 export async function checkTokenRevoked(req: Request, _res: Response, next: NextFunction): Promise<void> {
   if (!req.user) return next(new UnauthorizedError());
-
-  const blacklisted = await redis.exists(`bl:${req.user.sessionId}`);
-  if (blacklisted) return next(new UnauthorizedError('Session has been revoked'));
+  try {
+    const blacklisted = await redis.exists(`bl:${req.user.sessionId}`);
+    if (blacklisted) return next(new UnauthorizedError('Session has been revoked'));
+  } catch {
+    // Redis unavailable — allow request to proceed (fail open)
+  }
   next();
 }

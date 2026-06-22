@@ -7,27 +7,34 @@ import { redis } from './lib/redis';
 const PORT = parseInt(process.env.PORT ?? '4000', 10);
 
 async function bootstrap() {
-  try {
-    await prisma.$connect();
-    logger.info('PostgreSQL connected');
+  // PostgreSQL — required; fail fast if unavailable
+  await prisma.$connect();
+  logger.info('PostgreSQL connected');
 
+  // Redis — optional; log a warning and continue without it
+  try {
     await redis.ping();
     logger.info('Redis connected');
-
-    app.listen(PORT, () => {
-      logger.info(`CMS API running on port ${PORT} [${process.env.NODE_ENV}]`);
-    });
   } catch (err) {
-    logger.error('Bootstrap failed', err);
-    process.exit(1);
+    logger.warn(
+      'Redis unavailable — rate-limiting, caching and token blacklisting will be degraded. ' +
+      'Start Redis (redis-server) for full functionality.',
+    );
   }
+
+  app.listen(PORT, () => {
+    logger.info(`CMS API running on port ${PORT} [${process.env.NODE_ENV}]`);
+  });
 }
 
 process.on('SIGTERM', async () => {
   logger.info('SIGTERM received — shutting down gracefully');
   await prisma.$disconnect();
-  redis.disconnect();
+  try { redis.disconnect(); } catch { /* ignore */ }
   process.exit(0);
 });
 
-bootstrap();
+bootstrap().catch((err) => {
+  logger.error('Bootstrap failed', err);
+  process.exit(1);
+});

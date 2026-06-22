@@ -32,6 +32,7 @@ interface RawMenuItem {
   id:                  string;
   name:                string;
   sku:                 string | null;
+  unit:                string;
   currentPrice:        Prisma.Decimal;
   status:              string;
   preparationTimeMins: number;
@@ -42,7 +43,7 @@ export async function createOrder(input: CreateOrderInput, actorId?: string) {
   const itemIds = input.items.map((i) => i.itemId);
   const menuItems = await prisma.menuItem.findMany({
     where: { id: { in: itemIds } },
-    select: { id: true, name: true, sku: true, currentPrice: true, status: true, preparationTimeMins: true },
+    select: { id: true, name: true, sku: true, unit: true, currentPrice: true, status: true, preparationTimeMins: true },
   }) as RawMenuItem[];
 
   if (menuItems.length !== itemIds.length) {
@@ -76,6 +77,7 @@ export async function createOrder(input: CreateOrderInput, actorId?: string) {
     return {
       itemId:   ci.itemId,
       itemName: m.name,
+      itemUnit: m.unit ?? '1 Portion',   // snapshot unit at order time
       itemSku:  m.sku ?? undefined,
       unitPrice,
       quantity: ci.quantity,

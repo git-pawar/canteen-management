@@ -298,6 +298,7 @@ model MenuItem {
   name                String      @db.VarChar(256)
   description         String?
   imageUrl            String?     @map("image_url")
+  unit                String      @default("1 Portion") @db.VarChar(32)  // e.g. "1 Portion", "1 Pkt", "1 Kg", "500 Gm", "250 Gm"
   basePrice           Decimal     @map("base_price") @db.Decimal(10, 2)
   currentPrice        Decimal     @map("current_price") @db.Decimal(10, 2)
   dietaryType         DietaryType @default(veg) @map("dietary_type")
@@ -456,6 +457,7 @@ model OrderItem {
   orderId             String   @map("order_id") @db.Uuid
   itemId              String?  @map("item_id") @db.Uuid
   itemName            String   @map("item_name") @db.VarChar(256)
+  itemUnit            String   @default("1 Portion") @map("item_unit") @db.VarChar(32)  // snapshot of unit at order time
   itemSku             String?  @map("item_sku") @db.VarChar(64)
   unitPrice           Decimal  @map("unit_price") @db.Decimal(10, 2)
   quantity            Int

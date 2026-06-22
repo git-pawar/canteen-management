@@ -22,6 +22,7 @@ export interface ReceiptContentJSON {
   customerName: string;
   items: Array<{
     name: string;
+    unit: string;
     qty: number;
     unitPrice: number;
     lineTotal: number;
@@ -65,12 +66,13 @@ export async function generateReceipts(orderId: string, terminalId?: string): Pr
     customerName: order.customerName ?? 'Guest',
     items: order.items.map((i: {
       itemName: string; quantity: number; unitPrice: unknown;
-      lineTotal: unknown; specialInstructions: string | null;
+      lineTotal: unknown; specialInstructions: string | null; itemUnit?: string;
     }) => ({
-      name: i.itemName,
-      qty: i.quantity,
-      unitPrice: Number(i.unitPrice),
-      lineTotal: Number(i.lineTotal),
+      name:                i.itemName,
+      unit:                i.itemUnit ?? '1 Portion',
+      qty:                 i.quantity,
+      unitPrice:           Number(i.unitPrice),
+      lineTotal:           Number(i.lineTotal),
       specialInstructions: i.specialInstructions ?? undefined,
     })),
     subtotal:       Number(order.subtotal),

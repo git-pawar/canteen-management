@@ -38,11 +38,12 @@ export default function MenuScreen() {
 
   function handleAddToCart(item: MenuItem) {
     dispatch(addItem({
-      itemId:    item.id,
-      itemName:  item.name,
-      unitPrice: item.currentPrice,
-      quantity:  1,
-      imageUrl:  item.imageUrl,
+      itemId:      item.id,
+      itemName:    item.name,
+      unit:        item.unit ?? '1 Portion',
+      unitPrice:   Number(item.currentPrice),
+      quantity:    1,
+      imageUrl:    item.imageUrl,
       dietaryType: item.dietaryType,
     }));
     dispatch(touchSession());
